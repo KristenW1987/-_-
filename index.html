@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Последняя зима</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+        background: #dfe6ec;
+        color: #3a4654;
+        font-family: Georgia, 'Times New Roman', serif;
+        overflow-x: hidden;
+        position: relative;
+        min-height: 100vh;
+        transition: background 2s ease;
+    }
+
+    /* Плёночное зерно */
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9990;
+        opacity: 0.14;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        animation: grain 0.5s steps(3) infinite;
+        mix-blend-mode: multiply;
+    }
+    @keyframes grain {
+        0% { transform: translate(0,0); }
+        33% { transform: translate(-2px,1px); }
+        66% { transform: translate(1px,-2px); }
+        100% { transform: translate(0,0); }
+    }
+
+    /* Виньетка — холодная */
+    body::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9989;
+        background: radial-gradient(ellipse at center, transparent 40%, rgba(40,70,110,0.18) 100%);
+        transition: opacity 2s ease;
+    }
+
+    /* Царапины на плёнке */
+    .film-scratches {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9988;
+        opacity: 0.08;
+        background-image:
+            linear-gradient(90deg, transparent 15%, rgba(70,100,140,0.4) 15.2%, transparent 15.4%),
+            linear-gradient(90deg, transparent 47%, rgba(70,100,140,0.3) 47.1%, transparent 47.3%),
+            linear-gradient(90deg, transparent 82%, rgba(70,100,140,0.35) 82.2%, transparent 82.4%);
+        animation: scratches 8s infinite;
+    }
+    @keyframes scratches {
+        0%, 100% { opacity: 0.08; }
+        50% { opacity: 0.12; }
+    }
+
+    /* Центральный блок — надёжное центрирование на всех устройствах */
+    .center-block {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .center-inner {
+        text-align: center;
+        width: 100%;
+        max-width: 1100px;
+    }
+    .center-year {
+        font-size: clamp(0.7rem, 1.8vw, 1rem);
+        letter-spacing: 0.6em;
+        color: #7d93a8;
+        text-transform: uppercase;
+        margin-bottom: 24px;
+        transition: color 2s ease, opacity 1s ease;
+    }
+    .center-title {
+        font-size: clamp(2.2rem, 8vw, 6rem);
+        letter-spacing: 0.04em;
+        color: #4a5b6e;
+        font-weight: 400;
+        font-style: italic;
+        line-height: 1.1;
+        transition: color 2s ease, text-shadow 2s ease, letter-spacing 1.5s ease;
+        text-shadow: 0 2px 20px rgba(70,110,150,0.18);
+    }
+    .center-sub {
+        margin-top: 28px;
+        font-size: clamp(0.75rem, 1.6vw, 1rem);
+        letter-spacing: 0.4em;
+        color: #7d93a8;
+        font-style: italic;
+        transition: color 2s ease, opacity 1s ease;
+    }
+
+    /* Фиксированная тонкая рамка-«кадр плёнки» */
+    .film-frame {
+        position: fixed;
+        inset: 18px;
+        z-index: 99;
+        pointer-events: none;
+        border: 1px solid rgba(90,120,150,0.3);
+        transition: border-color 2s ease;
+    }
+    .film-frame::before,
+    .film-frame::after {
+        content: '';
+        position: absolute;
+        width: 40px;
+        height: 1px;
+        background: rgba(90,120,150,0.45);
+        transition: background 2s ease;
+    }
+    .film-frame::before { top: -1px; left: 40px; }
+    .film-frame::after { bottom: -1px; right: 40px; }
+
+    /* HUD — дата в углу */
+    .hud {
+        position: fixed;
+        top: 30px;
+        left: 30px;
+        z-index: 500;
+        pointer-events: none;
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: #7d93a8;
+        text-transform: uppercase;
+        transition: color 2s ease;
+    }
+    .hud-right {
+        position: fixed;
+        top: 30px;
+        right: 30px;
+        z-index: 500;
+        pointer-events: none;
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: #7d93a8;
+        text-transform: uppercase;
+        transition: color 2s ease;
+    }
+
+    /* Прогресс */
+    .progress-bar {
+        position: fixed;
+        top: 0; left: 0;
+        height: 2px;
+        background: linear-gradient(90deg, #8aa4bc, #cfe0ee);
+        z-index: 1000;
+        width: 0%;
+        transition: width 0.1s, background 2s ease;
+    }
+
+    /* Скролл-пространство */
+    .scroll-space {
+        position: relative;
+        width: 100%;
+        height: 700vh;
+        z-index: 1;
+    }
+    .photo-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    /* Фото — как плёночные снимки */
+    .photo-card {
+        position: absolute;
+        width: 240px;
+        height: 300px;
+        opacity: 0;
+        transform: scale(0.8) rotate(var(--rot, 0deg));
+        transition: opacity 1.2s ease, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1), filter 2s ease;
+        will-change: opacity, transform, filter;
+    }
+    .photo-card.visible {
+        opacity: 1;
+        transform: scale(1) rotate(var(--rot, 0deg));
+    }
+    .photo-card.fading {
+        opacity: 0;
+        transform: scale(0.9) rotate(var(--rot, 0deg));
+        transition-duration: 1.2s;
+    }
+
+    /* Эволюция цвета: от чуть приглушённого к яркому, но естественные цвета */
+    .photo-card {
+        filter: saturate(var(--sat, 0.7)) brightness(var(--bri, 0.96)) contrast(1.04);
+    }
+
+    .photo-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: #eef3f7;
+        padding: 14px 14px 40px;
+        box-shadow:
+            0 2px 4px rgba(40,70,110,0.12),
+            0 12px 40px rgba(40,70,110,0.22);
+        transition: box-shadow 2s ease;
+    }
+    .photo-inner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: contrast(1.05);
+    }
+    /* Подпись снизу — как на плёночных фото */
+    .photo-caption {
+        position: absolute;
+        bottom: 12px;
+        left: 14px;
+        right: 14px;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: #6b7d90;
+        font-style: italic;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: color 2s ease;
+    }
+
+    /* Финальный блок — внизу */
+    .finale {
+        position: absolute;
+        bottom: 8vh;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        z-index: 50;
+        width: 100%;
+        padding: 0 20px;
+        opacity: 0;
+        transition: opacity 2s ease;
+    }
+    .finale.show { opacity: 1; }
+    .finale p {
+        font-size: clamp(0.9rem, 2vw, 1.2rem);
+        letter-spacing: 0.3em;
+        color: #8aa4bc;
+        font-style: italic;
+        line-height: 2;
+        text-transform: uppercase;
+    }
+
+    @media (max-width: 700px) {
+        .photo-card { width: 170px; height: 215px; }
+        .film-frame { inset: 10px; }
+        .hud, .hud-right { font-size: 8px; top: 18px; padding: 0 10px; }
+        .hud { left: 10px; }
+        .hud-right { right: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        * { animation: none !important; }
+    }
+</style>
+</head>
+<body>
+
+<div class="film-scratches"></div>
+<div class="film-frame"></div>
+
+<div class="hud" id="hudDate">12 · 12 · 2007</div>
+<div class="hud-right" id="hudPhase">Плёнка №1</div>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="center-block">
+    <div class="center-inner">
+        <div class="center-year">Глава I</div>
+        <div class="center-title" id="centerTitle">последняя зима</div>
+        <div class="center-sub" id="centerSub">здесь ещё холодно</div>
+    </div>
+</div>
+
+<div class="scroll-space" id="scrollSpace">
+    <div class="photo-layer" id="photoLayer"></div>
+    <div class="finale" id="finale">
+        <p>хи-хи ха-ха никогда не заканчиваются</p>
+    </div>
+</div>
+
+<script>
+/* ========================================================
+   ДАННЫЕ ФОТО — берутся из папки photo
+   Имена файлов: "1 (1).png", "1 (2).png", ... "1 (20).png"
+   ======================================================== */
+const UNIQUE_PHOTOS = 20;      // сколько уникальных файлов в папке
+const TOTAL_PHOTOS = 36;       // сколько карточек на странице (могут повторяться)
+
+const imagePool = [];
+for (let i = 1; i <= UNIQUE_PHOTOS; i++) {
+    imagePool.push(`photo/1 (${i}).jpg`);
+}
+
+/* ========================================================
+   ЗИМНИЕ ПОДПИСИ (36 штук — по числу карточек)
+   ======================================================== */
+const captions = [
+    "первый снег", "морозное утро", "ёлка", "снегири", "плёнка кончилась",
+    "зимние каникулы", "мы лепили снеговика", "рассвет в декабре", "дорога в снегу", "замёрзшее поле",
+    "свет из окна", "бабушкин дом", "впервые вместе", "последний кадр", "тепло",
+    "я помню", "молоко и хлеб", "тишина", "вьюга", "санки",
+    "снег в январе", "сугробы", "чай на веранде", "фотография на память", "смех",
+    "просто зима", "здесь и сейчас", "это было счастье", "я вернусь сюда", "начало",
+    "снежинки на ресницах", "утро в декабре", "тёплый шарф", "зимний свет", "последний снег", "до весны"
+];
+
+const photos = [];
+for (let i = 0; i < TOTAL_PHOTOS; i++) {
+    photos.push({
+        src: imagePool[i % imagePool.length],
+        caption: captions[i % captions.length]
+    });
+}
+
+/* ========================================================
+   ЭВОЛЮЦИЯ: 0 = начало (меланхолия), 1 = конец (оптимизм)
+   ХОЛОДНАЯ ЗИМНЯЯ ПАЛИТРА
+   ======================================================== */
+const phases = [
+    {
+        at: 0.0, year: "Глава I", title: "первая зима", sub: "здесь ещё холодно",
+        bg: "#dfe6ec", text: "#4a5b6e", accent: "#7d93a8",
+        sat: 0.3, sep: 0.15, bri: 0.95,
+        hudDate: "12 · 12 · 2007", hudPhase: "Плёнка №1"
+    },
+    {
+        at: 0.35, year: "Глава II", title: "Начало конца", sub: "ох, ты вкусно пахнешь",
+        bg: "#d6e2ec", text: "#3f5368", accent: "#6d8aa6",
+        sat: 0.55, sep: 0.1, bri: 1.0,
+        hudDate: "24 · 12 · 2007", hudPhase: "Плёнка №2"
+    },
+    {
+        at: 0.7, year: "Глава III", title: "100к часов в посылках из Кореи", sub: "они остались там навсегда ",
+        bg: "#e4eef6", text: "#33485e", accent: "#5f86a8",
+        sat: 0.9, sep: 0.05, bri: 1.05,
+        hudDate: "31 · 12 · 2007", hudPhase: "Плёнка №3"
+    },
+    {
+        at: 0.95, year: "Финал", title: "С днем рождения!", sub: "полупокер",
+        bg: "#eef5fb", text: "#2a3e52", accent: "#7fb0d4",
+        sat: 1.1, sep: 0.0, bri: 1.1,
+        hudDate: "∞", hudPhase: "Плёнка ∞"
+    },
+];
+
+/* ========================================================
+   РАСКЛАДКА ФОТО С ОТСТУПАМИ И ЗАЩИТОЙ ОТ НАСЛАИВАНИЯ
+   ======================================================== */
+let mainSiteInitialized = false;
+let cards = [];
+
+const photoLayer = document.getElementById('photoLayer');
+const scrollSpace = document.getElementById('scrollSpace');
+
+const EDGE_MARGIN_PCT = 8;
+const CARD_W = 240;
+const CARD_H = 300;
+
+const sideZones = [8, 13, 18, 23, 28, 60, 65, 70, 75, 80, 85];
+
+function intersectionArea(a, b) {
+    const xOverlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    const yOverlap = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return xOverlap * yOverlap;
+}
+function wouldCoverTooMuch(newRect, existingRects, threshold) {
+    const newArea = (newRect.right - newRect.left) * (newRect.bottom - newRect.top);
+    for (const r of existingRects) {
+        const inter = intersectionArea(newRect, r);
+        if (inter === 0) continue;
+        const rArea = (r.right - r.left) * (r.bottom - r.top);
+        const smallerArea = Math.min(newArea, rArea);
+        if (inter / smallerArea > threshold) return true;
+    }
+    return false;
+}
+function isWithinHorizontalMargins(leftPx, rightPx, winW) {
+    const minX = (EDGE_MARGIN_PCT / 100) * winW;
+    const maxX = winW - (EDGE_MARGIN_PCT / 100) * winW;
+    return leftPx >= minX && rightPx <= maxX;
+}
+
+function createPhotos() {
+    const totalH = scrollSpace.scrollHeight;
+    const segment = totalH / TOTAL_PHOTOS;
+    const placedRects = [];
+
+    photos.forEach((photo, i) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+
+        const rot = (Math.random() - 0.5) * 8;
+        const scale = 0.9 + Math.random() * 0.2;
+
+        const rad = Math.abs(rot * Math.PI / 180);
+        const w = (CARD_W * Math.cos(rad) + CARD_H * Math.sin(rad)) * scale;
+        const h = (CARD_W * Math.sin(rad) + CARD_H * Math.cos(rad)) * scale;
+
+        const baseY = i * segment;
+        const jitterY = (Math.random() - 0.5) * segment * 0.5;
+
+        let placed = false;
+        let finalX, finalY;
+
+        const yOffsets = [0, 100, -100, 200, -200, 300, -300, 400, -400];
+
+        outer:
+        for (const yOff of yOffsets) {
+            const shuffled = [...sideZones].sort(() => Math.random() - 0.5);
+            for (const zone of shuffled) {
+                const xPct = zone + (Math.random() - 0.5) * 3;
+                const y = Math.max(0, baseY + jitterY + yOff);
+                const leftPx = (xPct / 100) * window.innerWidth;
+                const left = leftPx + (CARD_W - w) / 2;
+                const top = y + (CARD_H - h) / 2;
+                const rect = { left, top, right: left + w, bottom: top + h };
+                if (!isWithinHorizontalMargins(rect.left, rect.right, window.innerWidth)) continue;
+                if (!wouldCoverTooMuch(rect, placedRects, 0.35)) {
+                    finalX = xPct;
+                    finalY = y;
+                    placedRects.push(rect);
+                    placed = true;
+                    break outer;
+                }
+            }
+        }
+        if (!placed) {
+            const zone = sideZones[Math.floor(Math.random() * sideZones.length)];
+            finalX = zone;
+            finalY = Math.max(0, baseY + jitterY);
+        }
+
+        card.style.left = finalX + '%';
+        card.style.top = finalY + 'px';
+        card.style.width = CARD_W + 'px';
+        card.style.height = CARD_H + 'px';
+        card.style.setProperty('--rot', rot + 'deg');
+        card.style.transform = `scale(${scale}) rotate(${rot}deg)`;
+
+        const progress = i / TOTAL_PHOTOS;
+
+        card.innerHTML = `
+            <div class="photo-inner">
+                <img src="${photo.src}" alt="" loading="lazy" onerror="this.style.display='none'">
+                <div class="photo-caption">${photo.caption}</div>
+            </div>
+        `;
+
+        photoLayer.appendChild(card);
+        cards.push({
+            el: card,
+            y: finalY,
+            height: CARD_H * scale,
+            progress: progress,
+            visible: false
+        });
+    });
+}
+
+/* ========================================================
+   ПОКАЗ/СКРЫТИЕ + ЭВОЛЮЦИЯ ЦВЕТА
+   ======================================================== */
+function updatePhotos() {
+    const scrollY = window.scrollY;
+    const winH = window.innerHeight;
+    const viewTop = scrollY - 200;
+    const viewBottom = scrollY + winH + 200;
+
+    const docH = document.documentElement.scrollHeight - winH;
+    const globalProgress = docH > 0 ? Math.min(1, Math.max(0, scrollY / docH)) : 0;
+
+    let phase = phases[0];
+    for (const p of phases) {
+        if (globalProgress >= p.at) phase = p;
+    }
+
+    applyPhase(phase, globalProgress);
+
+    for (const card of cards) {
+        const cardTop = card.y;
+        const cardBottom = card.y + card.height;
+        const inView = cardBottom > viewTop && cardTop < viewBottom;
+
+        if (inView && !card.visible) {
+            card.el.classList.remove('fading');
+            card.el.classList.add('visible');
+            card.visible = true;
+        } else if (!inView && card.visible) {
+            card.el.classList.remove('visible');
+            card.el.classList.add('fading');
+            card.visible = false;
+        }
+
+        // Естественная эволюция: от слегка приглушённого к яркому,
+        // без холодных/тёплых сдвигов — цвета остаются нормальными
+        const localP = Math.min(1, Math.max(0, (globalProgress - card.progress * 0.7) / 0.6));
+        const sat = 0.7 + localP * 0.35;     // 0.70 → 1.05
+        const bri = 0.96 + localP * 0.08;    // 0.96 → 1.04
+        card.el.style.setProperty('--sat', sat.toFixed(2));
+        card.el.style.setProperty('--bri', bri.toFixed(2));
+    }
+
+    const finale = document.getElementById('finale');
+    if (globalProgress > 0.92) finale.classList.add('show');
+    else finale.classList.remove('show');
+}
+
+let currentPhaseIndex = -1;
+function applyPhase(phase, progress) {
+    const idx = phases.indexOf(phase);
+    if (idx === currentPhaseIndex) return;
+    currentPhaseIndex = idx;
+
+    document.body.style.background = phase.bg;
+    document.getElementById('centerTitle').textContent = phase.title;
+    document.getElementById('centerTitle').style.color = phase.text;
+    document.getElementById('centerTitle').style.textShadow =
+        `0 2px 20px rgba(${idx > 1 ? '127,176,212' : '70,110,150'},${idx > 1 ? 0.4 : 0.18})`;
+    document.querySelector('.center-year').textContent = phase.year;
+    document.querySelector('.center-year').style.color = phase.accent;
+    document.getElementById('centerSub').textContent = phase.sub;
+    document.getElementById('centerSub').style.color = phase.accent;
+    document.getElementById('hudDate').textContent = phase.hudDate;
+    document.getElementById('hudPhase').textContent = phase.hudPhase;
+}
+
+/* ========================================================
+   ПРОГРЕСС-БАР
+   ======================================================== */
+const progressBar = document.getElementById('progressBar');
+function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    progressBar.style.width = pct + '%';
+}
+
+/* ========================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ======================================================== */
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        createPhotos();
+        updatePhotos();
+        mainSiteInitialized = true;
+    }, 50);
+});
+
+let ticking = false;
+window.addEventListener('scroll', () => {
+    if (!ticking && mainSiteInitialized) {
+        window.requestAnimationFrame(() => {
+            updatePhotos();
+            updateProgress();
+            ticking = false;
+        });
+        ticking = true;
+    }
+}, { passive: true });
+
+window.addEventListener('resize', () => {
+    if (mainSiteInitialized) {
+        updatePhotos();
+        updateProgress();
+    }
+});
+</script>
+</body>
+</html>
