@@ -378,8 +378,11 @@ const scrollSpace = document.getElementById('scrollSpace');
 const EDGE_MARGIN_PCT = 8;
 const CARD_W = 240;
 const CARD_H = 300;
-
-const sideZones = [8, 13, 18, 23, 28, 60, 65, 70, 75, 80, 85];
+const sideZones = [
+    6, 10, 14, 18, 22, 26, 30,
+    38, 44, 50, 56, 62,
+    70, 74, 78, 82, 86, 90
+];
 
 function intersectionArea(a, b) {
     const xOverlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
@@ -408,6 +411,9 @@ function createPhotos() {
     const segment = totalH / TOTAL_PHOTOS;
     const placedRects = [];
 
+    // Порог перекрытия: максимум 10% площади меньшей карточки
+    const OVERLAP_THRESHOLD = 0.10;
+
     photos.forEach((photo, i) => {
         const card = document.createElement('div');
         card.className = 'photo-card';
@@ -425,32 +431,71 @@ function createPhotos() {
         let placed = false;
         let finalX, finalY;
 
-        const yOffsets = [0, 100, -100, 200, -200, 300, -300, 400, -400];
+        // Больше вариантов по вертикали, чтобы разводить карточки
+        const yOffsets = [
+            0, 120, -120, 240, -240, 360, -360,
+            480, -480, 600, -600, 720, -720
+        ];
 
-        outer:
-        for (const yOff of yOffsets) {
-            const shuffled = [...sideZones].sort(() => Math.random() - 0.5);
-            for (const zone of shuffled) {
-                const xPct = zone + (Math.random() - 0.5) * 3;
-                const y = Math.max(0, baseY + jitterY + yOff);
-                const leftPx = (xPct / 100) * window.innerWidth;
-                const left = leftPx + (CARD_W - w) / 2;
-                const top = y + (CARD_H - h) / 2;
-                const rect = { left, top, right: left + w, bottom: top + h };
-                if (!isWithinHorizontalMargins(rect.left, rect.right, window.innerWidth)) continue;
-                if (!wouldCoverTooMuch(rect, placedRects, 0.35)) {
-                    finalX = xPct;
-                    finalY = y;
-                    placedRects.push(rect);
-                    placed = true;
-                    break outer;
+        // Несколько попыток с разными случайными раскладками
+        const MAX_ATTEMPTS = 6;
+        attemptLoop:
+        for (let attempt = 0; attempt < MAX_ATTEMPTS && !placed; attempt++) {
+            for (const yOff of yOffsets) {
+                const shuffled = [...sideZones].sort(() => Math.random() - 0.5);
+                for (const zone of shuffled) {
+                    const xPct = zone + (Math.random() - 0.5) * 2;
+                    const y = Math.max(0, baseY + jitterY + yOff);
+                    const leftPx = (xPct / 100) * window.innerWidth;
+                    const left = leftPx + (CARD_W - w) / 2;
+                    const top = y + (CARD_H - h) / 2;
+                    const rect = { left, top, right: left + w, bottom: top + h };
+                    if (!isWithinHorizontalMargins(rect.left, rect.right, window.innerWidth)) continue;
+                    if (!wouldCoverTooMuch(rect, placedRects, OVERLAP_THRESHOLD)) {
+                        finalX = xPct;
+                        finalY = y;
+                        placedRects.push(rect);
+                        placed = true;
+                        break attemptLoop;
+                    }
                 }
             }
         }
+
+        // Если совсем не нашли — ставим в крайнюю зону с максимальным отступом,
+        // но всё равно проверяем перекрытие хотя бы с ослабленным порогом
         if (!placed) {
-            const zone = sideZones[Math.floor(Math.random() * sideZones.length)];
-            finalX = zone;
-            finalY = Math.max(0, baseY + jitterY);
+            const relaxedThreshold = 0.25;
+            for (const yOff of yOffsets) {
+                const shuffled = [...sideZones].sort(() => Math.random() - 0.5);
+                for (const zone of shuffled) {
+                    const xPct = zone;
+                    const y = Math.max(0, baseY + jitterY + yOff);
+                    const leftPx = (xPct / 100) * window.innerWidth;
+                    const left = leftPx + (CARD_W - w) / 2;
+                    const top = y + (CARD_H - h) / 2;
+                    const rect = { left, top, right: left + w, bottom: top + h };
+                    if (!isWithinHorizontalMargins(rect.left, rect.right, window.innerWidth)) continue;
+                    if (!wouldCoverTooMuch(rect, placedRects, relaxedThreshold)) {
+                        finalX = xPct;
+                        finalY = y;
+                        placedRects.push(rect);
+                        placed = true;
+                        break;
+                    }
+                }
+                if (placed) break;
+            }
+        }
+
+        // Абсолютный fallback (крайний случай) — в самый низ, чтобы не лезть на других
+        if (!placed) {
+            finalX = sideZones[Math.floor(Math.random() * sideZones.length)];
+            finalY = baseY + jitterY + 900;
+            const leftPx = (finalX / 100) * window.innerWidth;
+            const left = leftPx + (CARD_W - w) / 2;
+            const top = finalY + (CARD_H - h) / 2;
+            placedRects.push({ left, top, right: left + w, bottom: top + h });
         }
 
         card.style.left = finalX + '%';
